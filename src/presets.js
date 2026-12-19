@@ -1,8 +1,8 @@
 /* Short codes resolve to static JSON files in this repository; no login secrets. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'), require('node:crypto').webcrypto);
-  else root.ExamPresets = factory(root.ExamCore, root.crypto);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (C, crypto) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'), require('node:crypto').webcrypto, require('./session'));
+  else root.ExamPresets = factory(root.ExamCore, root.crypto, root.ExamSession);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (C, crypto, S) {
   'use strict';
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_BYTES = 1024 * 1024;
   const PUBLIC_URL = 'https://holonghin.github.io/exam_timer/', REPOSITORY = 'https://github.com/holonghin/exam_timer';
@@ -28,7 +28,7 @@
     const url = hostedURL(base); url.search = ''; url.hash = normalizeCode(raw); return url.href;
   }
   function createPreset(config, random = bytes => crypto.getRandomValues(bytes)) {
-    const errors = C.validate(config); if (errors.length) throw new Error(errors.join('\n'));
+    const errors = config.v2 ? S.validate(config) : C.validate(config); if (errors.length) throw new Error(errors.join('\n'));
     const bytes = random(new Uint8Array(6));
     const code = Array.from(bytes, n => ALPHABET[n & 31]).join('');
     const preset = { format: 'exam-timer-preset', version: 1, code, config: C.clone(config) };
@@ -40,7 +40,7 @@
       if (typeof text !== 'string' || byteLength(text) > MAX_BYTES) throw new Error();
       const value = JSON.parse(text);
       if (value.format !== 'exam-timer-preset' || value.version !== 1 || value.code !== normalizeCode(expectedCode)) throw new Error();
-      const config = C.upgrade(value.config); if (C.validate(config).length) throw new Error();
+      const config = C.upgrade(value.config); if ((config.v2 ? S.validate(config) : C.validate(config)).length) throw new Error();
       return config;
     } catch { throw new Error('考試檔案格式不正確，請重新預存。'); }
   }
@@ -74,5 +74,10 @@
       throw error;
     } finally { clearTimeout(timer); }
   }
-  return { normalizeCode, requestedCode, dataURL, shortURL, createPreset, decodePreset, publication, sameConfig, load };
+  async function verifyPublication(preset, options) {
+    const saved = await load(PUBLIC_URL, preset.code, options);
+    if (!sameConfig(saved, preset.config)) throw new Error('這個代碼的內容不同，請關閉後重新預存。');
+    return shortURL(PUBLIC_URL, preset.code);
+  }
+  return { normalizeCode, requestedCode, dataURL, shortURL, createPreset, decodePreset, publication, sameConfig, load, verifyPublication };
 });

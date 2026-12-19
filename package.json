@@ -1,8 +1,16 @@
 {
   "name": "calculus-exam-timer",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Offline, dependency-free exam timer for GitHub Pages",
-  "scripts": { "build": "node scripts/build.js", "test": "node --test tests/*.test.js", "start": "node scripts/serve.js" },
+  "description": "Standalone offline exam timer for GitHub Pages",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test tests/*.test.js",
+    "test:stress": "python scripts/check_stress.py",
+    "test:sim-audio": "python scripts/check_sim_audio.py",
+    "start": "node scripts/serve.js",
+    "verify:supported": "node scripts/audio.js --verify-supported && npm run build && npm test && python scripts/check_browser.py && python scripts/check_local_audio.py",
+    "verify:release": "node scripts/audio.js --verify && npm run build && npm test && python scripts/check_browser.py"
+  },
   "engines": { "node": ">=18" }
 }

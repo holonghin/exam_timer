@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const C=require('../src/core');
 const P=require('../src/presets');
+const S=require('../src/session');
 const make=(config=C.makeTemplate('exam'))=>P.createPreset(config,bytes=>{bytes.fill(2);return bytes});
 const response=preset=>({ok:true,status:200,headers:{get:()=>null},text:async()=>JSON.stringify(preset)});
 
@@ -99,6 +100,25 @@ test('publication confirmation ignores JSON key order but respects actual settin
  assert.equal(P.sameConfig({a:[1,2]},{a:[2,1]}),false);assert.equal(P.sameConfig({x:false},{x:0}),false);
 });
 
+test('a published V2 exam can be verified and fetched with its hand-typed six-character code', async () => {
+ const draft=S.template('exam','2026-12-16');
+ draft.v2.course='2';
+ draft.start='09:10';
+ const snapshot=S.portable(draft);
+ const preset=P.createPreset(snapshot, bytes=>{ bytes.set([0,1,2,24,30,31]); return bytes; });
+ const typed=preset.code.slice(0,3).toLowerCase()+'-'+preset.code.slice(3).toLowerCase();
+ const fetchImpl=async url=>{
+  const location=new URL(url);
+  assert.equal(location.origin,'https://holonghin.github.io');
+  assert.equal(location.pathname,'/exam_timer/exams/'+preset.code+'.json');
+  return response(preset);
+ };
+ assert.equal(await P.verifyPublication(preset,{fetchImpl}),'https://holonghin.github.io/exam_timer/#'+preset.code);
+ const loaded=await P.load('file:///D:/Timer/offline.html',typed,{fetchImpl});
+ assert.deepEqual(loaded,snapshot);
+ assert.equal(S.mode(loaded),'exam');
+ await assert.rejects(P.verifyPublication({...preset,config:{...snapshot,start:'09:11'}},{fetchImpl}),/內容不同/);
+});
 test('the published sample is a valid clearly labeled demonstration exam',()=>{
  const raw=fs.readFileSync(path.join(__dirname,'../exams/SAMPLE.json'),'utf8');
  const c=P.decodePreset(raw,'SAMPLE');assert.match(c.subtitle,/示範/);assert.equal(c.title,'微積分1');

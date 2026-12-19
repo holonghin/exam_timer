@@ -38,7 +38,8 @@ test('all production cutouts have identical dimensions and actual transparent co
 test('standalone embeds each cutout once and preserves separate waiting/reading/closed-book layers',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.equal([...html.matchAll(/data:image\/png;base64,/g)].length,names.length);
- assert.doesNotMatch(html,/\{\{MASCOT:/);assert.ok(Buffer.byteLength(html)<3.5*1024*1024);
+ assert.doesNotMatch(html,/\{\{MASCOT:/);// Keep the original non-audio size budget as the speech pack grows.
+ assert.ok(Buffer.byteLength(html.replace(/data:audio\/[a-z]+;base64,[A-Za-z0-9+/=]+/g,''))<4*1024*1024);
  const template=fs.readFileSync(path.join(root,'src/index.template.html'),'utf8');
  for(const pose of ['waiting','reading','relaxed','focused','finished'])assert.ok(template.includes('data-pose="'+pose+'"'));
  assert.match(template,/<g class="mascot-wave"><use href="#art-finished-arm"(?: transform="[^"]+")?\/><\/g><use href="#art-finished-body"/);

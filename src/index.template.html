@@ -3,132 +3,507 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f3f2ee">
   <meta name="description" content="微積分1考試計時器：即時時間、階段須知與可調整時程。可完全離線使用。">
   <title>微積分1 · 考試計時器</title>
   <style>/* INLINE_STYLE */</style>
 </head>
 <body>
-  <div id="preset-loading" class="preset-loading" role="status" hidden>正在載入考試…</div>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand"><svg class="brand-bookmark" viewBox="0 0 48 48" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M11 8Q11 5 15 5H30Q34 5 34 9V41L23 34 11 41Z" fill="#c6d9bd" stroke="#819475" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 11H28M16 16H25" stroke="#fff9e8" stroke-width="2.5" stroke-linecap="round"/><path d="M35 9Q36 18 44 19Q36 21 35 29Q33 21 26 19Q33 17 35 9Z" fill="#fae8b7" stroke="#c5a97b" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="31" r="3.4" fill="#edc8b1"/></svg><div><h1><span id="exam-title">微積分1</span><span id="exam-subtitle">期中考試</span></h1></div></div>
-      <div class="exam-meta"><span class="date-line"><span id="seasonal-icon" class="seasonal-icon" aria-hidden="true"></span><span id="exam-date">2026/10/31（六）</span></span><div class="meta-line"><span id="exam-class">班別：未設定</span><span id="exam-room">考場：未設定</span><span id="exam-teacher">老師：未設定</span></div><div id="exam-statistics" class="meta-line statistics" hidden></div></div>
-      <div class="header-actions"><button id="exam-code-open" class="load-exam-button">載入考試</button><button id="fullscreen" class="icon-button" aria-label="進入全螢幕" title="全螢幕（F）">⛶</button><button id="settings-open" class="icon-button" aria-label="開啟設定" title="設定">⚙</button></div>
-    </header>
-    <div id="simulation-banner" class="simulation-banner" hidden><strong>模擬時間 · 非即時</strong><span id="simulation-summary"></span><button id="sim-pause">暫停</button><button id="sim-exit">回到即時</button></div>
-    <main class="layout">
-      <section class="clock-card card" aria-label="考試時間與進度">
-        <div class="clock-topline"><span class="little-label"><span class="live-dot"></span><span id="clock-mode">現在時間</span></span><span id="exam-range" class="little-label"></span></div>
-        <div class="clock-main">
-          <div class="clock" role="timer" aria-label="現在時間"><span id="clock-hm">00:00</span><span id="clock-sec">00</span></div>
-          <div id="status" class="status-pill lavender" role="status"><span class="status-dot"></span><span id="status-text">等候入場</span></div>
-          <div class="countdown-zone">
-            <div id="mascot-slot" data-state="waiting" aria-hidden="true">
-              <svg class="reading-mascot" viewBox="0 80 1254 1120" xmlns="http://www.w3.org/2000/svg" focusable="false">
-  <defs><image id="art-waiting" href="{{MASCOT:waiting}}" width="1254" height="1254"/>
-<image id="art-reading" href="{{MASCOT:reading}}" width="1254" height="1254"/>
-<image id="art-relaxed" href="{{MASCOT:relaxed}}" width="1254" height="1254"/>
-<image id="art-focused" href="{{MASCOT:focused}}" width="1254" height="1254"/>
-<image id="art-finished-body" href="{{MASCOT:finished-body}}" width="1254" height="1254"/><image id="art-finished-arm" href="{{MASCOT:finished-arm}}" width="1254" height="1254"/>
-<image id="art-reading-blink" href="{{MASCOT:reading-blink}}" width="1254" height="1254"/>
-<image id="art-waiting-sleep" href="{{MASCOT:waiting-sleep}}" width="1254" height="1254"/>
-    <clipPath id="reading-eye-window"><ellipse cx="501" cy="735" rx="64" ry="62"/><ellipse cx="736" cy="735" rx="65" ry="62"/></clipPath>
-    <clipPath id="waiting-eye-window"><ellipse cx="501" cy="779" rx="66" ry="60"/><ellipse cx="736" cy="779" rx="66" ry="60"/></clipPath>
+  <svg class="mascot-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <image id="art-waiting" href="{{MASCOT:waiting}}" width="1254" height="1254"/>
+      <image id="art-reading" href="{{MASCOT:reading}}" width="1254" height="1254"/>
+      <image id="art-relaxed" href="{{MASCOT:relaxed}}" width="1254" height="1254"/>
+      <image id="art-focused" href="{{MASCOT:focused}}" width="1254" height="1254"/>
+      <image id="art-finished-body" href="{{MASCOT:finished-body}}" width="1254" height="1254"/>
+      <image id="art-finished-arm" href="{{MASCOT:finished-arm}}" width="1254" height="1254"/>
+      <image id="art-reading-blink" href="{{MASCOT:reading-blink}}" width="1254" height="1254"/>
+      <image id="art-waiting-sleep" href="{{MASCOT:waiting-sleep}}" width="1254" height="1254"/>
+      <clipPath id="reading-eye-window"><ellipse cx="501" cy="735" rx="64" ry="62"/><ellipse cx="736" cy="735" rx="65" ry="62"/></clipPath>
+      <clipPath id="waiting-eye-window"><ellipse cx="501" cy="779" rx="66" ry="60"/><ellipse cx="736" cy="779" rx="66" ry="60"/></clipPath>
+    </defs>
+  </svg>
 
-  </defs>
-  <g class="mascot-figure">
-    <g class="mascot-pose" data-pose="waiting"><g transform="translate(0 65)"><use href="#art-waiting"/><g class="mascot-doze" clip-path="url(#waiting-eye-window)"><use href="#art-waiting-sleep"/></g><g class="mascot-wait-blink" clip-path="url(#waiting-eye-window)"><use href="#art-waiting-sleep"/></g><g class="mascot-chat"><path d="M38 320C38 270 82 249 137 249S236 273 236 320C236 357 214 381 181 387L195 422 156 391C89 396 38 371 38 320Z" fill="#fffdf8" stroke="#93a7b2" stroke-width="9" stroke-linejoin="round"/><g fill="#8b9fae"><circle class="mascot-chat-dot" cx="96" cy="322" r="9"/><circle class="mascot-chat-dot" cx="138" cy="322" r="9"/><circle class="mascot-chat-dot" cx="180" cy="322" r="9"/></g></g><g class="mascot-zzz"><text x="1100" y="380" font-size="72">Z</text><text x="1150" y="295" font-size="58">z</text><text x="1190" y="220" font-size="46">z</text></g></g></g>
-    <g class="mascot-pose" data-pose="reading"><use href="#art-reading"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
-<g class="mascot-pose" data-pose="relaxed"><use href="#art-relaxed"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
-<g class="mascot-pose" data-pose="focused"><use href="#art-focused"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
-    <g class="mascot-pose" data-pose="finished"><g transform="translate(0 -25)"><g class="mascot-wave"><use href="#art-finished-arm" transform="translate(835 980) scale(.78) translate(-815 -980)"/></g><use href="#art-finished-body"/></g></g>
-    <!-- Only this small cream sheet moves; it stays above the cover, clear of both hands. -->
-    <g class="mascot-page"><path d="M615 935Q707 844 831 866L833 878Q717 858 615 944Z" fill="#fff9e9" stroke="#a99c86" stroke-width="5" stroke-linejoin="round"/><path d="M631 929Q721 864 813 872" fill="none" stroke="#e3d6ba" stroke-width="3"/></g>
-  </g>
-</svg>
-            </div>
-            <div class="countdown"><span id="countdown-label">距離考試開始</span><strong id="countdown">00:00</strong></div>
+  <div id="preset-loading" class="preset-loading" role="status" hidden>正在載入考試…</div>
+
+  <main id="home-page" class="home-page">
+    <div class="home-stage">
+      <section class="home-monolith">
+        <header class="home-topbar">
+          <div class="home-date-chip"><span class="live-dot"></span><span id="home-date">2026/10/31（六）</span></div>
+          <div class="lang-switch" data-no-localize role="group" aria-label="切換介面語言">
+            <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </header>
+
+        <div class="home-hero">
+          <div class="home-mascot-stage" aria-hidden="true">
+            <svg class="home-mascot" viewBox="0 130 1254 1030" xmlns="http://www.w3.org/2000/svg" focusable="false">
+              <g class="home-mascot-figure">
+                <use href="#art-reading"/>
+                <g class="home-mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g>
+              </g>
+            </svg>
+          </div>
+          <div class="home-brand-block">
+            <div class="home-clock-digits"><span id="home-clock-hm">00:00</span><span id="home-clock-sec">00</span></div>
+            <h1 class="home-title">考試計時器</h1>
           </div>
         </div>
+
+        <div id="home-resume" class="home-resume-list" hidden></div>
+
+        <div class="home-split">
+          <div class="home-pane">
+            <div class="pane-mark" aria-hidden="true">
+              <span class="pane-index">01</span>
+              <svg class="pane-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.9"/></svg>
+            </div>
+            <button type="button" id="home-create" class="primary home-cta">製作計時器</button>
+            <div class="home-subactions">
+              <button type="button" id="home-quick-quiz" class="subaction-btn">Calculus Quiz</button>
+              <button type="button" id="home-quick-exam" class="subaction-btn">Calculus Exam</button>
+            </div>
+          </div>
+
+          <div class="home-pane">
+            <div class="pane-mark" aria-hidden="true">
+              <span class="pane-index">02</span>
+              <svg class="pane-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M7.5 12h1.5m2.25 0h1.5m2.25 0h1.5"/></svg>
+            </div>
+            <button type="button" id="home-import" class="home-cta home-cta-secondary">匯入計時器</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="import-page" class="subpage" hidden>
+    <header class="view-header">
+      <button type="button" id="import-back" class="ghost-button"><span aria-hidden="true">←</span><span>首頁</span></button>
+      <div class="view-header-right">
+        <button type="button" id="import-resume" class="ghost-button" hidden>返回目前考試</button>
+        <div class="lang-switch" data-no-localize role="group" aria-label="切換介面語言">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </header>
+    <div class="import-stage">
+      <form id="load-code-form" class="import-sheet" novalidate>
+        <h1 id="load-exam-title">匯入計時器</h1>
+        <div id="short-code-field" class="import-field-group">
+          <label for="exam-code-input">6 碼考試代碼</label>
+          <input id="exam-code-input" class="exam-code-input" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A7K2M9">
+          <p class="help">輸入已發布並確認的 6 碼代碼（需連網）。</p>
+        </div>
+        <label id="backup-code-field" hidden>離線備份代碼<textarea id="backup-code-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ET2.…"></textarea></label>
+        <p id="backup-code-help" class="help" hidden>貼上完整 ET2. 離線代碼，無須連網即可載入。</p>
+        <div id="exam-code-error" class="form-errors" role="alert" hidden></div>
+        <div class="import-actions">
+          <button type="submit" id="load-code-submit" class="primary">載入設定</button>
+        </div>
+        <div class="import-secondary">
+          <button type="button" id="switch-code-format" class="text-button">改用離線備份代碼 (ET2.)</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <main id="setup-page" class="subpage" aria-label="考試設定" hidden>
+    <header class="view-header">
+      <button type="button" id="setup-back" class="ghost-button"><span aria-hidden="true">←</span><span>首頁</span></button>
+      <div class="view-header-right">
+        <button type="button" id="resume-exam" class="ghost-button" hidden>返回目前考試</button>
+        <div class="lang-switch" data-no-localize role="group" aria-label="切換介面語言">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </header>
+    <div id="import-review-banner" class="review-banner" role="status" hidden>已載入考試設定，請確認或修改後進入計時器。</div>
+    <div id="setup-form-host"></div>
+  </main>
+
+  <div class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <h1><span id="exam-title">微積分1</span><span id="exam-subtitle">期中考試</span></h1>
+      </div>
+      <div class="exam-meta">
+        <span id="seasonal-icon" class="seasonal-icon" aria-hidden="true" hidden></span>
+        <div class="meta-line">
+          <span id="exam-date">2026/10/31（六）</span>
+          <span id="exam-class">班別：未設定</span>
+          <span id="exam-room">考場：未設定</span>
+          <span id="exam-teacher">老師：未設定</span>
+        </div>
+        <div id="exam-statistics" class="meta-line statistics" hidden></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="announcement-open">公告</button>
+        <button type="button" id="broadcast-open" hidden>考前廣播</button>
+        <div class="lang-switch" data-no-localize role="group" aria-label="切換介面語言">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" id="settings-open" aria-label="開啟設定" title="設定">設定</button>
+        <button type="button" id="new-exam" class="ghost-button" title="返回首頁">首頁</button>
+        <button type="button" id="fullscreen" class="icon-button fullscreen-toggle" aria-label="進入全螢幕" title="全螢幕（F）">
+          <svg id="fullscreen-expand" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>
+          </svg>
+          <svg id="fullscreen-shrink" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="broadcast-notice" class="broadcast-banner" hidden>
+      <span id="broadcast-status" role="status"></span>
+      <button type="button" id="broadcast-continue" class="primary" hidden>繼續</button>
+      <button type="button" id="broadcast-stop" hidden>停止</button>
+      <button type="button" id="broadcast-cancel" hidden>取消</button>
+    </div>
+    <div id="simulation-banner" class="simulation-banner" hidden>
+      <strong>模擬時間 · 非即時</strong>
+      <span id="simulation-summary"></span>
+      <button type="button" id="sim-pause">暫停</button>
+      <button type="button" id="sim-exit">回到即時</button>
+    </div>
+
+    <main class="layout">
+      <section class="clock-card panel" aria-label="考試時間與進度">
+        <div class="clock-topline">
+          <span class="clock-mode-label"><span class="live-dot"></span><span id="clock-mode">現在時間</span></span>
+          <div id="status" class="status-pill lavender" role="status"><span class="status-dot"></span><span id="status-text">等候入場</span></div>
+        </div>
+
+        <div class="clock-main">
+          <div class="clock" role="timer" aria-label="現在時間">
+            <span id="clock-hm">00:00</span><span id="clock-sec">00</span>
+          </div>
+
+          <div class="schedule-board" aria-label="考試時間">
+            <div class="schedule-cell">
+              <span id="schedule-start-label" class="schedule-cell-label">開始時間</span>
+              <strong id="display-start">09:00</strong>
+            </div>
+            <div class="schedule-divider" aria-hidden="true"></div>
+            <div class="schedule-cell">
+              <span id="schedule-end-label" class="schedule-cell-label">結束時間</span>
+              <strong id="display-end">11:30</strong>
+            </div>
+          </div>
+          <div class="manual-timepoints" id="manual-timepoints" hidden></div>
+          <span id="exam-range" hidden></span>
+
+          <div class="countdown-zone">
+            <div class="countdown-stack">
+              <div class="countdown">
+                <span id="countdown-label">距離考試開始</span>
+                <strong id="countdown">00:00</strong>
+              </div>
+              <div class="exam-actions">
+                <button type="button" id="manual-start" class="primary start-exam-button" hidden>開始考試</button>
+                <button type="button" id="exam-extend" class="ghost-button" hidden>延長考試</button>
+              </div>
+            </div>
+            <div id="mascot-slot" data-state="waiting" aria-hidden="true">
+              <svg class="reading-mascot" viewBox="0 80 1254 1120" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                <g class="mascot-figure">
+                  <g class="mascot-pose" data-pose="waiting"><g transform="translate(0 65)"><use href="#art-waiting"/><g class="mascot-doze" clip-path="url(#waiting-eye-window)"><use href="#art-waiting-sleep"/></g><g class="mascot-wait-blink" clip-path="url(#waiting-eye-window)"><use href="#art-waiting-sleep"/></g><g class="mascot-chat"><path d="M38 320C38 270 82 249 137 249S236 273 236 320C236 357 214 381 181 387L195 422 156 391C89 396 38 371 38 320Z" fill="#fffdf8" stroke="#93a7b2" stroke-width="9" stroke-linejoin="round"/><g fill="#8b9fae"><circle class="mascot-chat-dot" cx="96" cy="322" r="9"/><circle class="mascot-chat-dot" cx="138" cy="322" r="9"/><circle class="mascot-chat-dot" cx="180" cy="322" r="9"/></g></g><g class="mascot-zzz"><text x="1100" y="380" font-size="72">Z</text><text x="1150" y="295" font-size="58">z</text><text x="1190" y="220" font-size="46">z</text></g></g></g>
+                  <g class="mascot-pose" data-pose="reading"><use href="#art-reading"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
+                  <g class="mascot-pose" data-pose="relaxed"><use href="#art-relaxed"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
+                  <g class="mascot-pose" data-pose="focused"><use href="#art-focused"/><g class="mascot-blink" clip-path="url(#reading-eye-window)"><use href="#art-reading-blink"/></g></g>
+                  <g class="mascot-pose" data-pose="finished"><g transform="translate(0 -25)"><g class="mascot-wave"><use href="#art-finished-arm" transform="translate(835 980) scale(.78) translate(-815 -980)"/></g><use href="#art-finished-body"/></g></g>
+                  <g class="mascot-page"><path d="M615 935Q707 844 831 866L833 878Q717 858 615 944Z" fill="#fff9e9" stroke="#a99c86" stroke-width="5" stroke-linejoin="round"/><path d="M631 929Q721 864 813 872" fill="none" stroke="#e3d6ba" stroke-width="3"/></g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
         <div class="timeline-section">
-          <div class="timeline-caption"><span>考試進度</span><span id="progress-caption">尚未開始</span></div>
+          <div class="timeline-caption"><span id="timeline-heading-label">考試進度</span><span id="progress-caption">尚未開始</span></div>
           <div class="timeline" id="timeline" role="progressbar" aria-label="考試進度" aria-valuemin="0" aria-valuemax="100">
             <div class="timeline-track"><div id="timeline-segments"></div><div id="timeline-elapsed"></div></div>
-            <div id="phase-ticks"></div><div id="now-marker"><span>現在</span><i></i></div>
-            <div class="timeline-node first"><i></i><span>開始<strong id="time-start"></strong></span></div>
+            <div id="phase-ticks"></div><div id="now-marker"><span id="now-label">現在</span><i></i></div>
+            <div class="timeline-node first"><i></i><span><span id="start-node-label">開始</span><strong id="time-start"></strong></span></div>
             <div class="timeline-node middle" id="handin-node"><i></i><span>可交卷<strong id="time-handin"></strong></span></div>
-            <div class="timeline-node last"><i></i><span>結束<strong id="time-end"></strong></span></div>
+            <div class="timeline-node last"><i></i><span><span id="end-node-label">結束</span><strong id="time-end"></strong></span></div>
           </div>
           <div id="extra-timepoints" class="extra-timepoints" aria-label="自訂時間節點" hidden></div>
         </div>
       </section>
-      <aside class="rules-card card" aria-labelledby="rules-heading">
-        <div class="rules-heading"><div><span class="eyebrow">A LITTLE REMINDER</span><h2 id="rules-heading"><span aria-hidden="true">▤</span> 考試須知</h2></div><svg class="pencil-clock" viewBox="0 0 72 64" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#9c8b75" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(31 25 28)"><path d="M21 10Q26 7 31 10L31 44 26 54 21 44Z" fill="#d3e3d3"/><path d="M21 16H31M26 18V43"/><path d="M21 10Q26 7 31 10V16H21Z" fill="#efd3cc"/><path d="M21 44 26 54 31 44Z" fill="#f5e5c9"/><path d="m25 51 1 3 1-3" fill="#9c8b75"/></g><circle cx="47" cy="42" r="16" fill="#fff8eb"/><circle cx="47" cy="42" r="12" stroke="#ddcfb9" stroke-width="1.2"/><path d="M47 33V42L53 45" stroke="#8ca48c" stroke-width="2"/><path d="M45 22H50M47 22V26M59 29l3-3"/><circle cx="47" cy="42" r="1.3" fill="#8ca48c" stroke="none"/><path d="m10 49-3 2m8 3-1 4" stroke="#dbbdb0"/></g></svg></div>
-        <section id="fixed-section" class="fixed-section"><h3 class="section-label">請一起遵守</h3><ul id="fixed-rules" class="fixed-rules"></ul></section>
-        <section class="current-section"><div class="section-heading"><h3 class="section-label">目前提醒</h3><span id="phase-chip"></span></div>
+
+      <aside class="rules-card panel" aria-labelledby="rules-heading">
+        <div class="rules-heading">
+          <h2 id="rules-heading">考試須知</h2>
+          <span id="phase-chip" hidden></span>
+        </div>
+        <section id="announcement-section" class="announcement-board" hidden>
+          <div class="section-heading"><h3 id="announcement-heading-label" class="section-label">即時公告</h3></div>
+          <form id="announcement-form" hidden>
+            <textarea id="announcement-text" aria-label="公告內容" placeholder="公告內容" maxlength="8002" rows="2" required></textarea>
+            <div class="inline-tools">
+              <label><input type="checkbox" id="announcement-pin">置頂</label>
+              <button type="button" id="announcement-delete" class="danger">刪除</button>
+              <button type="button" id="announcement-cancel">取消</button>
+              <button class="primary" type="submit">發布公告</button>
+            </div>
+            <p id="announcement-error" class="danger" role="alert"></p>
+          </form>
+          <div class="roll-frame">
+            <div id="announcement-list" tabindex="0" aria-label="即時公告"></div>
+            <div class="roll-rail" aria-hidden="true" hidden><span class="roll-thumb"></span></div>
+          </div>
+        </section>
+        <section id="fixed-section" class="fixed-section">
+          <h3 id="fixed-heading-label" class="section-label">請一起遵守</h3>
+          <ul id="fixed-rules" class="fixed-rules"></ul>
+        </section>
+        <section class="current-section">
+          <div class="section-heading"><h3 id="current-heading-label" class="section-label">目前提醒</h3></div>
           <div id="reminder-banner" class="reminder" role="status" hidden></div>
-          <div id="scroll-viewport" class="scroll-viewport" tabindex="0" aria-label="目前階段規則，可捲動閱讀"><div id="scroll-content"><ul id="stage-rules" class="stage-rules"></ul></div></div>
-          <div class="scroll-footer"><span id="scroll-hint">安心作答，慢慢來。</span><button id="scroll-toggle" class="text-button" hidden>暫停捲動</button></div>
+          <div class="roll-frame">
+            <div id="scroll-viewport" class="scroll-viewport" tabindex="0" aria-label="目前階段規則，可捲動閱讀">
+              <div id="scroll-content"><ul id="stage-rules" class="stage-rules"></ul></div>
+            </div>
+            <div class="roll-rail" aria-hidden="true" hidden><span class="roll-thumb"></span></div>
+          </div>
         </section>
       </aside>
     </main>
-    <footer class="page-footer"><span>一題一題，穩穩前進。<span aria-hidden="true"> ✧</span></span><span id="save-status">設定儲存在此裝置</span></footer>
   </div>
+
   <div id="toast" role="status" hidden></div>
+
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form" novalidate>
-      <div class="dialog-head"><div><span class="eyebrow">PROCTOR’S DESK</span><h2 id="settings-title">考場設定</h2></div><button type="button" id="settings-close" class="icon-button" aria-label="關閉設定">×</button></div>
-      <nav class="tabs" aria-label="設定分類"><button type="button" class="tab active" data-tab="general" aria-pressed="true">考試資訊</button><button type="button" class="tab" data-tab="schedule" aria-pressed="false">時間調整</button><button type="button" class="tab" data-tab="rules" aria-pressed="false">規則與階段</button><button type="button" class="tab" data-tab="simulation" aria-pressed="false">模擬測試</button></nav>
+      <div class="dialog-head">
+        <h2 id="settings-title">製作計時器</h2>
+        <button type="button" id="settings-close" class="icon-button" aria-label="關閉設定">×</button>
+      </div>
+
+      <div id="setup-modes" class="preset-bar">
+        <span class="preset-label">快速帶入</span>
+        <div class="template-picker" role="group" aria-label="考試模式"><button type="button" data-template="quiz" aria-pressed="false">Calculus Quiz</button><button type="button" data-template="exam" aria-pressed="false">Calculus Exam</button><button type="button" id="reset-setup">Reset</button></div>
+      </div>
+
       <div class="dialog-content">
-        <section data-panel="general">
-  <div class="template-picker" role="group" aria-label="設定模板"><button type="button" data-template="exam">Calc Exam</button><button type="button" data-template="quiz">Calc Quiz</button><button type="button" data-template="blank">清空</button></div>
-  <div class="field-grid">
-    <label>考試名稱<input name="title" maxlength="100" required></label><label>考試資訊<input name="subtitle" maxlength="100"></label>
-    <div class="optional-field"><label class="check"><input name="showClass" type="checkbox">班別</label><input name="className" aria-label="班別" maxlength="100" placeholder="例如：模05–09班"></div>
-    <div class="optional-field"><label class="check"><input name="showRoom" type="checkbox">考場</label><input name="room" aria-label="考場" maxlength="100" placeholder="例如：理學院 301"></div>
-    <label>考試日期<input name="date" type="date" required></label>
-    <div class="optional-field"><label class="check"><input name="showTeacher" type="checkbox">授課老師</label><input name="teacher" aria-label="授課老師" maxlength="100" placeholder="未設定"></div>
-    <div class="optional-field"><label class="check"><input name="showQuestions" type="checkbox">大題數</label><input name="questionCount" aria-label="考試大題數" type="number" min="0" step="1" placeholder="未設定"></div>
-    <div class="attendance-fields"><label class="check"><input name="showAttendance" type="checkbox">應到、實到與缺考人數</label><div class="attendance-grid"><label>應到人數<input id="attendance-expected" type="text" inputmode="numeric" placeholder="未設定"></label><label>實到人數<input id="attendance-present" type="text" inputmode="numeric" placeholder="未設定"></label><label>缺考人數<input id="attendance-absent" type="text" inputmode="numeric" placeholder="未設定"></label></div><p id="attendance-help" class="help danger" role="status" hidden></p></div>
-  </div>
-  <div class="settings-block"><h3>吉祥物</h3><label class="check"><input name="mascotVisible" type="checkbox">吉祥物</label><label class="check"><input name="mascotAnimated" type="checkbox">播放動畫</label></div>
-  <div class="settings-block"><h3>畫面與儲存</h3><label class="check"><input name="autoScroll" type="checkbox">內容超出時，緩慢循環上捲</label><label>捲動速度（像素／秒）<input name="scrollSpeed" type="number" min="5" max="40" step="1"></label><div class="button-row"><button type="button" id="prepare-exam">預存考試</button><button type="button" id="export-config">匯出已套用設定</button><button type="button" id="import-config">匯入設定</button><input type="file" id="import-file" accept="application/json,.json" hidden></div></div>
-</section>
-        <section data-panel="schedule" hidden><label class="check"><input name="admissionEnabled" type="checkbox">設定獨立入場時間</label><div class="field-grid">
-          <label id="admission-field">開放入場<input name="admission" type="time" step="1"></label><label>考試開始<input name="start" type="time" step="1" required></label>
-          <label id="preparation-field" hidden>考前準備（開始前幾分鐘）<input name="preparationMinutes" type="number" min="0" max="120" step="1"></label>
-          <label>原訂考試長度（分鐘）<input name="duration" type="number" min="1" max="1440" required></label><label>額外延長（分鐘）<input name="extension" type="number" min="0" max="1440" required></label>
-        </div><div class="button-row shift-row"><span>平移開考</span><button type="button" data-shift="-5">−5 分</button><button type="button" data-shift="5">＋5 分</button><label>分鐘<input id="shift-minutes" type="number" min="0" max="1439" step="1" value="0"></label><label>秒<input id="shift-seconds" type="number" min="0" max="59" step="1" value="0"></label><button type="button" id="shift-back">提前</button><button type="button" id="shift-forward">延後</button></div>
-        <div class="editor-title"><h3>時間節點</h3><button type="button" id="add-event">＋ 新增時間節點</button></div><div id="event-editors"></div>
-        <div class="settings-block schedule-preview"><h3>套用後的時程</h3><div id="schedule-preview"></div></div>
+        <section data-panel="general" class="form-section">
+          <h3 class="section-title">課程與考試</h3>
+          <div class="field-grid">
+            <label>課程名稱<input name="title" maxlength="100"></label>
+            <label>考試名稱<input name="subtitle" maxlength="100"></label>
+            <label>課程名稱（英文）<input name="titleEn" maxlength="100"></label>
+            <label>考試名稱（英文）<input name="subtitleEn" maxlength="100"></label>
+            <label>考卷頁數（選填）<input name="pageCount" type="number" min="1" max="16" step="1" placeholder="未設定"></label>
+            <label>班號<input name="classes" maxlength="100" placeholder="01, 03, 05"></label>
+            <label>顯示語言<select name="language"><option value="zh">繁體中文</option><option value="en">English</option><option value="both">中英雙語</option></select></label>
+          </div>
         </section>
-        <section data-panel="rules" hidden>
-          <div class="editor-title"><h3>固定規則</h3><button type="button" id="add-fixed">＋ 新增規則</button></div><div id="fixed-editors"></div>
-          <div class="editor-title"><h3>階段與文案</h3><button type="button" id="add-phase">＋ 新增階段</button></div><div id="phase-editors"></div>
-          <div class="editor-title"><h3>定時提醒</h3><button type="button" id="add-reminder">＋ 新增提醒</button></div><div id="reminder-editors"></div>
+
+        <section data-panel="schedule" class="form-section">
+          <h3 class="section-title">考試時程</h3>
+          <div class="grid-schedule">
+            <label>考試日期<input name="date" type="date" required></label>
+            <label>預定開始<input name="start" type="time" step="1" required></label>
+            <label>考試長度（分鐘）<input name="duration" type="number" min="1" max="1440" required></label>
+            <label id="start-policy-field">開考方式<select name="startPolicy"><option value="manual">監考人員手動開始</option><option value="automatic">到預定時間自動開始</option></select></label>
+          </div>
+          <div class="grid-schedule-sub">
+            <div class="admission-group">
+              <label class="check"><input name="admissionEnabled" type="checkbox">獨立入場時間</label>
+              <label id="admission-field">開放入場<input name="admission" type="time" step="1"></label>
+              <label id="preparation-field" hidden>考前準備（分鐘）<input name="preparationMinutes" type="number" min="0" max="120" step="1"></label>
+            </div>
+            <label id="extension-field">延長時間（分鐘）<input name="extension" type="number" min="0" max="1440" required></label>
+          </div>
+          <div class="schedule-preview-strip">
+            <span class="strip-label">時程預覽</span>
+            <div id="schedule-preview" class="schedule-preview-flow"></div>
+          </div>
         </section>
-        <section data-panel="simulation" hidden><label>模擬日期與時間（UTC+8）<input id="sim-datetime" type="datetime-local" step="1"></label><label>播放速度<select id="sim-speed"><option value="0">停在指定時間</option><option value="1" selected>1 倍速</option><option value="10">10 倍速</option><option value="60">60 倍速</option></select></label><div class="button-row"><button type="button" id="sim-start" class="primary">開始模擬</button><button type="button" id="sim-real">回到即時</button></div><h3>跳到時間節點（已套用設定）</h3><div id="sim-jumps" class="button-row"></div></section>
+
+        <details id="details-hall" class="config-accordion">
+          <summary><span>考場顯示與出席</span><span id="hall-summary-meta" class="accordion-meta"></span></summary>
+          <div class="accordion-body">
+            <div class="optional-grid">
+              <div class="optional-field"><label class="check"><input name="showRoom" type="checkbox">考場</label><input name="room" aria-label="考場" maxlength="100" placeholder="例如：理學院 301"></div>
+              <div class="optional-field"><label class="check"><input name="showTeacher" type="checkbox">授課老師</label><input name="teacher" aria-label="授課老師" maxlength="100" placeholder="未設定"></div>
+              <div class="optional-field"><label class="check"><input name="showQuestions" type="checkbox">大題數</label><input name="questionCount" aria-label="考試大題數" type="number" min="0" step="1" placeholder="未設定"></div>
+              <div class="optional-field"><label class="check"><input name="showClass" type="checkbox">班別註記</label><input name="className" aria-label="班別" maxlength="100" placeholder="例如：模05–09班"></div>
+            </div>
+            <div class="attendance-fields">
+              <label class="check"><input name="showAttendance" type="checkbox">應到、實到與缺考人數</label>
+              <div class="attendance-grid">
+                <label>應到人數<input id="attendance-expected" type="text" inputmode="numeric" placeholder="—"></label>
+                <label>實到人數<input id="attendance-present" type="text" inputmode="numeric" placeholder="—"></label>
+                <label>缺考人數<input id="attendance-absent" type="text" inputmode="numeric" placeholder="—"></label>
+              </div>
+              <p id="attendance-help" class="help danger" role="status" hidden></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="details-rules" class="config-accordion">
+          <summary><span>考試須知與階段</span><span id="rules-summary-meta" class="accordion-meta"></span></summary>
+          <section data-panel="rules" class="accordion-body">
+            <div class="editor-title"><h3>固定規則</h3><button type="button" id="add-fixed">＋ 新增規則</button></div>
+            <div id="fixed-editors"></div>
+            <div class="editor-title"><h3>階段與文案</h3><button type="button" id="add-phase">＋ 新增階段</button></div>
+            <div id="phase-editors"></div>
+            <div class="editor-title"><h3>定時提醒</h3><button type="button" id="add-reminder">＋ 新增提醒</button></div>
+            <div id="reminder-editors"></div>
+            <div class="editor-title"><h3>時間節點</h3><button type="button" id="add-event">＋ 新增時間節點</button></div>
+            <div id="event-editors"></div>
+          </section>
+        </details>
+
+        <details id="details-broadcast" class="config-accordion">
+          <summary><span>廣播設定</span><span id="broadcast-summary-meta" class="accordion-meta"></span></summary>
+          <section data-panel="broadcast" class="accordion-body">
+            <div class="broadcast-enable-bar">
+              <label class="check"><input name="broadcastEnabled" type="checkbox">啟用考前廣播</label>
+            </div>
+            <div id="broadcast-config-body">
+              <div class="grid-3 broadcast-params">
+                <label>廣播語言<select name="broadcastLanguage"><option value="zh">中文</option><option value="en">English</option><option value="both">中文+English</option></select></label>
+                <label>音量（0–100）<input name="volume" type="number" min="0" max="100" step="1"></label>
+                <label>提前分鐘<input name="broadcastLead" type="number" min="1" max="1440" step="1"></label>
+                <label>考卷班組<select name="paperGroup"><option value="auto">依班號判斷</option><option value="none">只讀課程</option><option value="1">01–04班</option><option value="2">05–09班</option><option value="3">10–13班</option><option value="4">14–16班</option></select></label>
+              </div>
+              <p id="draft-audio-info" class="help"></p>
+              <div class="button-row">
+                <button type="button" id="test-broadcast-audio">試聽</button>
+                <button type="button" id="test-continue" hidden>繼續</button>
+                <span id="test-broadcast-status" class="status-inline" role="status"></span>
+              </div>
+              <details class="sub-details">
+                <summary>廣播稿預覽</summary>
+                <pre id="draft-script" class="script-preview"></pre>
+              </details>
+            </div>
+          </section>
+        </details>
+
+        <details id="details-advanced" class="config-accordion">
+          <summary><span>進階設定</span></summary>
+          <section data-panel="advanced" class="accordion-body">
+            <div id="shift-group" class="advanced-group">
+              <h3 class="sub-heading">時程微調</h3>
+              <div class="button-row shift-row">
+                <span>平移開考</span>
+                <button type="button" data-shift="-5">−5 分</button>
+                <button type="button" data-shift="5">＋5 分</button>
+                <label>分鐘<input id="shift-minutes" type="number" min="0" max="1439" step="1" value="0"></label>
+                <label>秒<input id="shift-seconds" type="number" min="0" max="59" step="1" value="0"></label>
+                <button type="button" id="shift-back">提前</button>
+                <button type="button" id="shift-forward">延後</button>
+              </div>
+            </div>
+
+            <div class="advanced-group">
+              <h3 class="sub-heading">畫面與動態</h3>
+              <div class="advanced-toggles">
+                <label class="check"><input name="mascotVisible" type="checkbox">顯示吉祥物</label>
+                <label class="check"><input name="mascotAnimated" type="checkbox">播放動畫</label>
+                <label class="check"><input name="autoScroll" type="checkbox">自動切換長須知</label>
+
+              </div>
+            </div>
+
+            <div class="advanced-group">
+              <h3 class="sub-heading">離線備份</h3>
+              <div class="button-row">
+                <button type="button" id="portable-export">匯出離線備份代碼</button>
+              </div>
+            </div>
+
+            <div id="simulation-subsection" class="advanced-group" hidden>
+              <h3 class="sub-heading">模擬測試</h3>
+              <div class="sim-grid">
+                <label>模擬日期與時間（UTC+8）<input id="sim-datetime" type="datetime-local" step="1"></label>
+                <label>播放速度<select id="sim-speed"><option value="0">停在指定時間</option><option value="1" selected>1 倍速</option><option value="10">10 倍速</option><option value="60">60 倍速</option></select></label>
+                <div class="button-row sim-actions">
+                  <button type="button" id="sim-start" class="primary">開始模擬</button>
+                  <button type="button" id="sim-real">回到即時</button>
+                </div>
+              </div>
+              <label id="sim-audio-option" class="check" hidden><input id="sim-audio" type="checkbox">模擬中實際播放廣播</label>
+              <div id="sim-jumps" class="button-row"></div>
+            </div>
+          </section>
+        </details>
+
         <div id="settings-errors" class="form-errors" role="alert" hidden></div>
       </div>
-      <div class="dialog-bottom"><span id="draft-note"></span><button type="button" id="settings-cancel">取消</button><button type="submit" class="primary">套用設定</button></div>
+
+      <div class="dialog-bottom">
+        <button type="button" id="prepare-exam">產生 6 碼考試代碼</button>
+        <div class="bottom-meta">
+          <span id="draft-note"></span>
+          <span id="save-status" class="save-status" hidden></span>
+        </div>
+        <button type="button" id="settings-cancel">取消</button>
+        <button id="settings-apply" type="submit" class="primary">進入計時器</button>
+      </div>
     </form>
   </dialog>
-  <dialog id="load-exam-dialog" aria-labelledby="load-exam-title">
-    <form id="load-code-form" class="code-form" novalidate>
-      <div class="dialog-head"><h2 id="load-exam-title">載入考試</h2><button type="button" id="load-code-close" class="icon-button" aria-label="關閉載入考試">×</button></div>
-      <div class="dialog-content"><label>考試代碼<input id="exam-code-input" class="exam-code-input" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="6 碼代碼"></label><div id="exam-code-error" class="form-errors" role="alert" hidden></div></div>
-      <div class="dialog-bottom"><button type="submit" id="load-code-submit" class="primary">載入考試</button></div>
-    </form>
-  </dialog>
+
   <dialog id="publish-dialog" aria-labelledby="publish-title">
-    <div class="code-form">
-      <div class="dialog-head"><h2 id="publish-title">預存考試</h2><button type="button" id="publish-close" class="icon-button" aria-label="關閉預存考試">×</button></div>
-      <div class="dialog-content"><p id="prepared-summary"></p><div class="prepared-code"><span>考試代碼</span><strong id="prepared-code"></strong></div><p id="publish-help" class="help"></p><div class="button-row"><a id="publish-github" class="action-link primary" target="_blank" rel="noopener noreferrer">到 GitHub 儲存</a><button type="button" id="prepared-download">下載考試檔</button><button type="button" id="publish-check">確認已發布</button></div><p id="publish-state" class="publish-state" role="status"></p><a id="prepared-link" hidden></a></div>
+    <div class="modal-sheet">
+      <div class="dialog-head">
+        <h2 id="publish-title">6 碼考試代碼</h2>
+        <button type="button" id="publish-close" class="icon-button" aria-label="關閉預存考試">×</button>
+      </div>
+      <div class="dialog-content">
+        <p id="prepared-summary" class="prepared-summary"></p>
+        <div class="prepared-code">
+          <span>考試代碼</span>
+          <strong id="prepared-code"></strong>
+        </div>
+        <p id="publish-state" class="publish-state" role="status"></p>
+        <p id="publish-help" class="help"></p>
+        <div class="button-row publish-actions">
+          <a id="publish-github" class="action-link primary" target="_blank" rel="noopener noreferrer">到 GitHub 儲存</a>
+          <button type="button" id="prepared-download">下載考試檔</button>
+          <button type="button" id="publish-check">確認已發布</button>
+        </div>
+        <a id="prepared-link" class="prepared-link" hidden></a>
+      </div>
     </div>
   </dialog>
+
+  <dialog id="portable-dialog" aria-labelledby="portable-heading">
+    <div class="modal-sheet">
+      <div class="dialog-head">
+        <h2 id="portable-heading">匯出離線備份代碼</h2>
+        <form method="dialog"><button class="icon-button" aria-label="關閉">×</button></form>
+      </div>
+      <div class="dialog-content">
+        <label>離線備份代碼<textarea id="portable-code" rows="5" readonly></textarea></label>
+        <p class="help">複製完整代碼，可離線匯入。</p>
+      </div>
+      <div class="dialog-bottom">
+        <span class="bottom-spacer"></span>
+        <button type="button" id="copy-code" class="primary">複製代碼</button>
+        <form method="dialog"><button>關閉</button></form>
+      </div>
+    </div>
+  </dialog>
+
   <noscript>請啟用 JavaScript，才能顯示即時時間與考試階段。</noscript>
   <script>/* INLINE_CORE */</script>
+  <script>/* INLINE_SESSION */</script>
+  <script>/* INLINE_LOCALE */</script>
+  <script>/* INLINE_BROADCAST */</script>
+  <script>/* INLINE_KATEX */</script>
+  <script>/* INLINE_ANNOUNCEMENTS */</script>
   <script>/* INLINE_PRESETS */</script>
   <script>/* INLINE_MASCOT */</script>
   <script>/* INLINE_SEASONAL */</script>

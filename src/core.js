@@ -85,6 +85,28 @@
     }
     return { value: next, errors: attendanceErrors(next) };
   }
+  // Apply the formal rules only to new Exam presets. Quiz still inherits the historic base.
+  function formalExam(c) {
+    const [entry, running, , last, ended] = c.phases;
+    delete c.events.late;
+    c.reminders = c.reminders.filter(r => r.id !== 'late-reminder' && r.at !== 'late');
+    c.events.final.offset = -10;
+    c.events.five = { anchor: 'end', offset: -5, label: '最後五分鐘提醒' };
+    Object.assign(c.reminders.find(r => r.at === 'final'), { at: 'five', text: '考試剩下最後 5 分鐘。' });
+    c.fixed.find(r => r.id === 'bathroom').text = '如需上廁所，請舉手經同意後才可離開；每個考場同一時間僅限一人前往。考卷、計算紙及所有電子器材須留在座位桌上。';
+    c.fixed.find(r => r.id === 'phone').text = '手機或智慧手錶如要隨身，須調至靜音，螢幕朝下放在桌上監考人員看得到的地方，不得配戴或放在身上，考試期間不得使用。';
+    c.fixed.push({ id: 'scratch', from: 'start', until: 'end', text: '只能使用監考人員發的計算紙；答案須寫在考卷上，否則不予計分。考卷及計算紙均不得帶離考場。' },
+      { id: 'conduct', from: 'start', until: 'end', text: '不得交談、交換物品或查看他人考卷。' });
+    entry.rules[2].text = '書籍、筆記、紙張、平板等個人物品請收進背包，放在座位下方或教室前方；會發聲的電子器材請先關機。';
+    entry.rules[3].text = '學生證請正面朝上，放在考卷右上方。';
+    entry.rules.push({text: '請確認考卷封面上的科目與班別，有問題請舉手。'});
+    running.rules[1].text = '{handin} 後才可以交卷離場。';
+    running.rules[2].text = '如有缺頁或印刷不清，請立即舉手。';
+    last.rules[0].text = '現在起不得交卷離場。';
+    ended.rules[1].text = '請依助教指示分別交回考卷和計算紙，請勿將計算紙夾在考卷內。';
+    ended.rules[2].text = '請留在座位保持安靜，待考卷和計算紙點算核實並經監考人員同意後才可離場。';
+    return c;
+  }
   function makeTemplate(id, date = defaults.date) {
     if (!['exam', 'quiz', 'blank'].includes(id)) throw new Error('未知模板。');
     const c = clone(defaults); c.templateId = id; c.date = date;
@@ -127,12 +149,12 @@
     if (id === 'half') deletedTokens.add('halfMinutes');
     const references = text => [...String(text).matchAll(/\{([^{}]+)\}/g)].some(m => deletedTokens.has(m[1]));
     delete next.events[id];
-    next.phases = next.phases.filter(p => p.anchor !== id && (!references(p.title) || (p.anchor === 'end' && p.offset === 0))).map(p => ({
-      ...p, title: references(p.title) ? '考試結束' : p.title,
-      rules: p.rules.filter(r => r.until !== id && !references(r.text))
+    next.phases = next.phases.filter(p => p.anchor !== id && (!references(p.title) && !references(p.titleEn) || (p.anchor === 'end' && p.offset === 0))).map(p => ({
+      ...p, title: references(p.title) ? '考試結束' : p.title, titleEn: references(p.titleEn) ? undefined : p.titleEn,
+      rules: p.rules.filter(r => r.until !== id && !references(r.text) && !references(r.textEn))
     }));
-    next.fixed = next.fixed.filter(r => r.from !== id && r.until !== id && !references(r.text));
-    next.reminders = next.reminders.filter(r => r.at !== id && !references(r.text));
+    next.fixed = next.fixed.filter(r => r.from !== id && r.until !== id && !references(r.text) && !references(r.textEn));
+    next.reminders = next.reminders.filter(r => r.at !== id && !references(r.text) && !references(r.textEn));
     return next;
   }
   // Upgrade once: a deliberately edited/deleted new rule stays edited/deleted on reload.
@@ -225,34 +247,36 @@
   function phases(c, t = schedule(c)) {
     return c.phases.map(p => ({ ...p, at: t[p.anchor] + Number(p.offset) * MIN })).sort((a, b) => a.at - b.at);
   }
-  function stateAt(c, now) {
-    const t = schedule(c);
-    const stages = phases(c, t);
+  function stateAt(c, now, t = schedule(c), manual = false, localize = text => text) {
+    const stages = phases(c, t).filter(p => !manual || (p.at <= t.end && (now >= t.start || p.anchor === "admission" || c.events[p.anchor]?.anchor === "admission")));
     let stage = stages.filter(p => p.at <= now).at(-1);
-    if (c.templateId === 'blank') {
-      if (!stage || now >= t.end && stage.at < t.end) stage = { id: now >= t.end ? 'finished' : now >= t.start ? 'exam' : 'waiting', title: now >= t.end ? '考試結束' : now >= t.start ? '考試進行中' : '等候考試', tone: 'sage', rules: [] };
+    if (manual && now >= t.end) stage = stages.find(p => p.anchor === 'end' && p.offset === 0);
+    if (c.templateId === 'blank' || manual && now >= t.end) {
+      if (!stage || now >= t.end && (stage.at < t.end || stage.anchor !== "end")) stage = { id: now >= t.end ? 'finished' : now >= t.start ? 'exam' : 'waiting', title: now >= t.end ? '考試結束' : now >= t.start ? '考試進行中' : '等候考試', tone: 'sage', rules: [] };
     }
     stage ||= { id: 'waiting', title: c.admissionEnabled === false ? '等候考試' : '等候入場', tone: 'lavender', rules: c.admissionEnabled === false ? [] : [{ text: '{admission} 開放入場，請稍候。' }] };
-    const fixed = c.fixed.filter(r => now >= t[r.from] && now < t[r.until]).map(r => interpolate(r.text, c, t));
+    const fixed = c.fixed.filter(r => (!manual || now >= t.start || r.from === 'admission' || c.events[r.from]?.anchor === 'admission') && now >= t[r.from] && now < Math.min(t.end, t[r.until])).map(r => interpolate(localize(r.text, r.textEn), c, t));
     // Phase membership controls display. Preserve legacy options in saved data,
     // but no hidden enable/hold/stop controls affect ordinary phase rules now.
     // The pre-exam notice retains its required hard stop at the adjusted start.
-    const ruleItems = stage.rules.filter(r => r.id !== entryNotice.id || now < t.start).map(r => ({ ...r, text: interpolate(r.text, c, t) }));
+    const ruleItems = stage.rules.filter(r => (r.id !== entryNotice.id || now < t.start) &&
+      (!manual || now < t.start || ![...r.text.matchAll(/\{([^{}]+)\}/g)].some(match =>
+        Object.hasOwn(c.events, match[1]) && t[match[1]] > t.end))).map(r => ({ ...r, text: interpolate(localize(r.text, r.textEn), c, t) }));
     const rules = ruleItems.map(r => r.text);
     const reminders = c.reminders.filter(r => {
       const start = t[r.at], stop = start + r.minutes * MIN;
-      return r.enabled && now >= start && now < (start < t.end ? Math.min(t.end, stop) : stop);
-    }).map(r => interpolate(r.text, c, t));
+      return r.enabled && (!manual || now >= t.start || r.at === "admission" || c.events[r.at]?.anchor === "admission") && now >= start && now < (start < t.end ? Math.min(t.end, stop) : stop);
+    }).map(r => interpolate(localize(r.text, r.textEn), c, t));
     const target = now < t.start ? t.start : now < t.handin ? t.handin : t.end;
     const countdownLabel = now < t.start ? '距離考試開始' : now < t.handin ? '距離' + eventName(c, 'handin') : now < t.end ? '距離考試結束' : '考試已結束';
-    return { t, stage, title: interpolate(stage.title, c, t), fixed, rules, ruleItems, reminders, countdownLabel,
+    return { t, stage, title: interpolate(localize(stage.title, stage.titleEn), c, t), fixed, rules, ruleItems, reminders, countdownLabel,
       remaining: Math.max(0, Math.ceil((target - now) / 1000)), progress: Math.max(0, Math.min(1, (now - t.start) / (t.end - t.start))) };
   }
   function durationText(seconds) {
     const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
     return h ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  function validate(c) {
+  function validate(c, effectiveTimes) {
     const errors = [];
     const need = (ok, message) => { if (!ok) errors.push(message); };
     try {
@@ -286,7 +310,7 @@
         need(['admission', 'start', 'end'].includes(event.anchor) && Number.isInteger(event.offset), '時間節點須以入場、開始或結束為基準，並使用整數分鐘。');
         need(event.label === undefined || (typeof event.label === 'string' && event.label.trim().length > 0 && event.label.length <= 60), '時間節點名稱須為 1–60 字。');
       }
-      const t = schedule(c);
+      const t = effectiveTimes || schedule(c);
       need(t.admission <= t.start, '入場時間不能晚於開始時間。');
       const hasHandin = Object.hasOwn(c.events, 'handin'), hasFinal = Object.hasOwn(c.events, 'final');
       need((!hasHandin || t.start < t.handin && t.handin < t.end) && (!hasFinal || t.start < t.final && t.final < t.end) && (!hasHandin || !hasFinal || t.handin < t.final), '時間順序須為：開始 < 開放交卷 < 最後階段 < 結束（已刪除的節點略過）。');
@@ -303,11 +327,11 @@
         const at = t[p.anchor] + p.offset * MIN;
         need(at >= t.admission && at <= t.end, '階段開始須介於入場與結束時間。');
         need(!times.has(at), '兩個階段不能在同一時間開始。'); times.add(at);
-        textOK(p.title);
+        textOK(p.title); if (p.titleEn) textOK(p.titleEn);
         need(['peach', 'rose', 'sage', 'lavender'].includes(p.tone), '階段顏色格式錯誤。');
         need(Array.isArray(p.rules) && p.rules.length <= 100, '每階段最多 100 條規則。');
         for (const r of p.rules) {
-          textOK(r.text); need(!r.condition || r.condition === 'holdFinal', '規則顯示條件格式錯誤。');
+          textOK(r.text); if (r.textEn) textOK(r.textEn); need(!r.condition || r.condition === 'holdFinal', '規則顯示條件格式錯誤。');
           need(r.highlight === undefined || typeof r.highlight === 'boolean', '醒目提醒設定格式錯誤。');
           need(r.enabled === undefined || typeof r.enabled === 'boolean', '規則啟用設定格式錯誤。');
           need(r.until === undefined || activeAnchors.includes(r.until), '規則停止顯示時間格式錯誤。');
@@ -316,11 +340,11 @@
       // End is a safety boundary even when preceding stages are customized.
       need(c.templateId === 'blank' || c.phases.some(p => p.anchor === 'end' && p.offset === 0), '請保留一個於考試結束時開始的階段。');
       need(Array.isArray(c.fixed) && c.fixed.length <= 40, '固定規則最多 40 條。');
-      for (const r of c.fixed) { textOK(r.text); need(activeAnchors.includes(r.from) && activeAnchors.includes(r.until) && t[r.from] < t[r.until], '固定規則的結束時間須晚於開始時間。'); }
+      for (const r of c.fixed) { textOK(r.text); if (r.textEn) textOK(r.textEn); need(activeAnchors.includes(r.from) && activeAnchors.includes(r.until) && t[r.from] < t[r.until], '固定規則的結束時間須晚於開始時間。'); }
       need(Array.isArray(c.reminders) && c.reminders.length <= 40, '提醒最多 40 條。');
-      for (const r of c.reminders) { textOK(r.text); need(activeAnchors.includes(r.at) && typeof r.enabled === 'boolean' && Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= 60, '提醒須使用有效時間節點，顯示長度為 1–60 整數分鐘。'); }
+      for (const r of c.reminders) { textOK(r.text); if (r.textEn) textOK(r.textEn); need(activeAnchors.includes(r.at) && typeof r.enabled === 'boolean' && Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= 60, '提醒須使用有效時間節點，顯示長度為 1–60 整數分鐘。'); }
     } catch { errors.push('設定內容不完整或格式錯誤。'); }
     return [...new Set(errors)];
   }
-  return { MIN, defaults, clone, upgrade, anchors, names, getAnchors, eventName, removeEvent, parseCount, attendanceErrors, editAttendance, makeTemplate, isUnconfigured, shiftStart, parseTime, dayEpoch, schedule, parts, hhmm, timeLabel, tokens, interpolate, phases, stateAt, durationText, validate };
+  return { MIN, defaults, entryNotice, clone, upgrade, anchors, names, getAnchors, eventName, removeEvent, parseCount, attendanceErrors, editAttendance, formalExam, makeTemplate, isUnconfigured, shiftStart, parseTime, dayEpoch, schedule, parts, hhmm, timeLabel, tokens, interpolate, phases, stateAt, durationText, validate };
 });

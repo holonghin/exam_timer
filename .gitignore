@@ -7,3 +7,10 @@ Thumbs.db
 /preview.png
 /finished-preview.png
 /rule-editor.png
+
+# The draft TTS files and local proctor reference are not distribution assets.
+/src/assets/broadcast/
+/scripts/make_broadcast.py
+/recordings/
+/tts-downloads/
+/微積分期考 監考助教講稿 Exam Announcement Scripts for Proctor TAs.pdf

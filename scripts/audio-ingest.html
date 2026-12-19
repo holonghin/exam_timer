@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exam Timer 錄音匯入</title><style>
+*{box-sizing:border-box}body{font:15px system-ui;background:#f1f4f5;color:#233640;margin:20px}main{max-width:980px;margin:auto}h1{font-size:24px;margin:0 0 8px}h2{font-size:16px}p{line-height:1.5}section{border:1px solid #cad5da;background:white;padding:18px;border-radius:10px;margin:14px 0}button,select,input{font:inherit}button,select{padding:8px 12px;border:1px solid #a6b8bf;border-radius:5px;background:white;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}.primary{background:#16664e;color:white;border-color:#16664e}progress{width:100%;accent-color:#16664e}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}#drop{padding:18px;border:2px dashed #a6b8bf;border-radius:8px;text-align:center}#drop.drag{background:#d8ebdf}select,audio{max-width:100%;width:100%}#spoken{background:#f1f4f5;padding:12px;min-height:70px;white-space:pre-wrap}label{display:block;margin:10px 0}.muted{color:#52676c;font-size:13px}#message{white-space:pre-wrap}#missing{columns:2;padding-left:20px;font-size:13px}li{padding:2px}code{overflow-wrap:anywhere}@media(max-width:700px){.grid{grid-template-columns:1fr}#missing{columns:1}}
+</style></head><body><main><h1>Exam Timer 錄音匯入</h1><p>Calculus 2 · Classes 10–13 · 雅婷 / Peter</p><section><label>優先核對頁數 <select id="pages"><option value="0">不指定</option></select></label><p id="progressLabel"></p><progress id="progress" max="54" value="0"></progress><div id="ready"></div></section>
+<div class="grid"><section><h2>1. 選擇下載的 MP3</h2><div id="drop">拖曳 MP3 至此，或 <input type="file" id="file" accept=".mp3,audio/mpeg" multiple></div><p id="filename">尚未選檔</p><audio id="preview" controls preload="metadata"></audio><p class="muted" id="duration"></p><button id="discard" disabled>略過目前檔案</button></section>
+<section><h2>2. 指定錄音並核對內容</h2><label>指定 Asset ID <select id="asset"><option value="">請選擇錄音</option></select></label><p id="expected"></p><div id="spoken">請先選擇錄音</div><label>實際使用的語音 <select id="voice"><option value="">請核對後選擇</option><option value="zh">中文 · 雅婷（1601）</option><option value="en">English · Peter（147）</option></select></label><label><input type="checkbox" id="confirmed" disabled> 已完整試聽，確認聲音、逐字稿、課程、班別、頁數與選定錄音相符。</label><button class="primary" id="import" disabled>確認並匯入</button><p id="message" aria-live="polite"></p></section></div>
+<section><h2>尚缺錄音 <span id="missingCount"></span></h2><ul id="missing"></ul></section></main><script>
+const token='LOCAL_TOKEN', $=id=>document.getElementById(id);
+let rows=[],files=[],url='',busy=false,heard=false;
+for(let i=1;i<=16;i++)$('pages').add(new Option(i,i));
+$('pages').value=localStorage.getItem('exam-ingest-pages')||'0';
+const isMin=r=>!r.id.startsWith('pages-')||(r.pageCount??0)===Number($('pages').value);
+function ordered(){
+ return [true,false].flatMap(first=>['zh','en'].flatMap(lang=>rows.filter(r=>r.language===lang&&isMin(r)===first)));
+}
+function item(){return rows.find(r=>r.id===$('asset').value);}
+function controls(){
+ $('confirmed').disabled=busy||!heard||!item()||!files.length;
+ $('import').disabled=busy||!files.length||!heard||!item()||item().language!==$('voice').value||!$('confirmed').checked;
+ $('discard').disabled=busy||!files.length;
+ $('asset').disabled=busy; $('voice').disabled=busy; $('file').disabled=busy; $('pages').disabled=busy;
+}
+function draw(){
+ const list=ordered(),required=list.filter(isMin), count=rows.filter(r=>r.complete).length, min=required.filter(r=>r.complete).length;
+ $('progressLabel').textContent='已匯入 '+count+'/'+rows.length+' · 優先組合 '+min+'/'+required.length;
+ $('progress').max=rows.length;$('progress').value=count;
+ $('ready').textContent=min===required.length?'此頁數的雙語組合已齊備；請執行本機驗證與離線測試。':'尚未齊備；不可啟用此組合正式廣播。';
+ const selected=$('asset').value;$('asset').replaceChildren(new Option('請選擇錄音',''));
+ for(const r of list.filter(r=>!r.complete))$('asset').add(new Option(r.id+' · '+r.voice,r.id));
+ if(list.some(r=>r.id===selected&&!r.complete))$('asset').value=selected;
+ $('missing').replaceChildren(...list.filter(r=>!r.complete).map(r=>{let li=document.createElement('li');li.textContent=r.id;return li;}));
+ $('missingCount').textContent='('+ (rows.length-count) +')';selection();
+}
+async function refresh(){const res=await fetch('/assets');if(!res.ok)throw Error((await res.json()).error);rows=await res.json();draw();}
+function selection(){
+ const r=item();$('expected').textContent=r?'預期檔名：'+r.path+' · 階段 '+r.stage:'';
+ $('spoken').textContent=r?r.text:'請先選擇錄音';
+ $('confirmed').checked=false;$('voice').value='';controls();
+}
+function nextFile(){
+ if(url){URL.revokeObjectURL(url);url='';}
+ $('preview').pause();$('preview').removeAttribute('src');$('preview').load();
+ heard=false;$('asset').value='';selection();$('duration').textContent='';
+ if(!files.length){$('filename').textContent='尚未選檔';return;}
+ $('filename').textContent=files[0].name+'（佇列剩餘 '+files.length+'）';
+ url=URL.createObjectURL(files[0]);$('preview').src=url; controls();
+}
+function add(newFiles){
+ if(busy)return;
+ files.push(...Array.from(newFiles).filter(f=>/\.mp3$/i.test(f.name)));
+ if(files.length&&!url)nextFile();
+ controls();
+}
+$('file').onchange=()=>{add($('file').files);$('file').value='';};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('drag');};
+$('drop').ondragleave=()=>$('drop').classList.remove('drag');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');add(e.dataTransfer.files);};
+$('preview').onloadedmetadata=()=>{$('duration').textContent='長度 '+$('preview').duration.toFixed(2)+' 秒。請完整播放。';};
+$('preview').onended=()=>{heard=true;controls();};
+$('preview').onerror=()=>{$('duration').textContent='音檔無法播放，請檢查或略過。';};
+$('discard').onclick=()=>{files.shift();nextFile();};
+$('asset').onchange=selection;$('voice').onchange=()=>{$('confirmed').checked=false;controls();};$('confirmed').onchange=controls;
+$('pages').onchange=()=>{localStorage.setItem('exam-ingest-pages',$('pages').value);draw();};
+$('import').onclick=async()=>{
+ const r=item();if(!r||$('import').disabled)return;
+ busy=true;controls();$('message').textContent='正在驗證及正規化音量…';
+ try{
+ const res=await fetch('/import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Local-Token':token,'X-Asset-ID':r.id,'X-Language':$('voice').value,'X-Voice-ID':String(r.voiceId),'X-Listened':'yes'},body:files[0]});
+ const data=await res.json();if(!res.ok)throw Error(data.error);
+ files.shift();nextFile();await refresh();$('message').textContent='已匯入 '+data.id+'（'+data.duration.toFixed(2)+' 秒）';
+ }catch(e){$('message').textContent='匯入失敗：'+e.message;}
+ finally{busy=false;controls();}
+};
+refresh().catch(e=>$('message').textContent=e.message);
+</script></body></html>

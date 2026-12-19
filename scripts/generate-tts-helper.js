@@ -1,0 +1,14 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { orderedTarget } = require('./audio');
+const root = path.resolve(__dirname, '..');
+const manifest = JSON.parse(fs.readFileSync(path.join(root,'src/assets/official/manifest.json'),'utf8'));
+const rows = orderedTarget(manifest);
+const approved = orderedTarget();
+if (rows.length!==approved.length || rows.some((row,i)=>!Object.keys(approved[i]).every(k=>row[k]===approved[i][k]))) throw Error('Manifest mismatch');
+const entries = rows.map(({id,language,voice,voiceId,text,path,pageCount,stage})=>({id,language,voice,voiceId,text,path,pageCount,stage}));
+const meta = '// ==UserScript==\n// @name         Exam Timer TTSMaker Manual Helper\n// @namespace    exam-timer-local\n// @version      1.0.0\n// @description  Local clipboard and recording checklist only\n// @match        https://ttsmaker.com/*\n// @match        https://www.ttsmaker.com/*\n// @grant        GM_setClipboard\n// @grant        GM_setValue\n// @grant        GM_getValue\n// @run-at       document-idle\n// ==/UserScript==\n';
+const template = fs.readFileSync(path.join(__dirname,'ttsmaker-helper.template.js'),'utf8').replace(/^\uFEFF/,'');
+fs.writeFileSync(path.join(root,'ExamTimer-TTSMaker.user.js'),meta+template.replace('/* JOB_DATA */ []',()=>JSON.stringify(entries)));
+const checklist=['# Calculus 2 · Classes 10–13 錄音清單','','預設先錄不指定頁數的 23 段（中文 12、英文 11）。如已知頁數，在助手選擇該頁數優先，改錄對應 pages-N。其餘頁數 32 段，共 '+entries.length+' 段。原有兩個 WAV 提示音不用重錄。','','| # | Stage | Voice / ID | Filename | Exact approved text |','|---|---|---|---|---|',...entries.map((r,i)=>'| '+(i+1)+' | '+r.stage+' | '+r.voice+' / '+r.voiceId+' | '+r.path+' | '+r.text+' |')];
+fs.writeFileSync(path.join(root,'TOMORROW-AUDIO-CHECKLIST.md'),checklist.join('\n')+'\n');
